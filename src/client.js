@@ -105,7 +105,7 @@ class TiktokEndpoints {
      *     keyword: string;
      *     cursor?: number;
      *     period: "0" | "1" | "7" | "30" | "90" | "180";
-     *     sorting?: "0" | "1";
+     *     sorting?: "0" | "1" | "2";
      *     country?: string;
      *     matchExactly?: boolean;
      *     getAuthorStats?: boolean;
@@ -144,7 +144,7 @@ class TiktokEndpoints {
      * @param {{
      *     keyword: string;
      *     period: "0" | "1" | "7" | "30" | "90" | "180";
-     *     sorting?: "0" | "1";
+     *     sorting?: "0" | "1" | "2";
      *     country?: string;
      *     matchExactly?: boolean;
      * }} params
@@ -812,6 +812,7 @@ class InstagramEndpoints {
      *     chunkSize?: number;
      *     cursor?: string;
      *     alternativeMethod?: boolean;
+     *     fetchPlayCount?: boolean;
      * }} params
      * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
      * @returns {Promise<EDResponse>}
@@ -824,6 +825,7 @@ class InstagramEndpoints {
             chunkSize = undefined,
             cursor = undefined,
             alternativeMethod = undefined,
+            fetchPlayCount = undefined,
         },
         options = {},
     ) {
@@ -835,6 +837,7 @@ class InstagramEndpoints {
             chunk_size: chunkSize,
             start_cursor: cursor,
             alternative_method: alternativeMethod,
+            fetch_play_count: fetchPlayCount,
         });
         return this.#requester.get("/instagram/user/posts", params, {
             timeout: options.timeout,
@@ -872,14 +875,15 @@ class InstagramEndpoints {
     }
 
     /**
-     * @param {{ username: string }} params
+     * @param {{ username: string; backupMethod?: boolean }} params
      * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
      * @returns {Promise<EDResponse>}
      */
-    userDetailedInfo({ username }, options = {}) {
+    userDetailedInfo({ username, backupMethod = undefined }, options = {}) {
         const params = filterUndefinedValues({
             ...options.extraParams,
             username,
+            backup_method: backupMethod,
         });
         return this.#requester.get("/instagram/user/detailed-info", params, {
             timeout: options.timeout,
@@ -939,35 +943,23 @@ class InstagramEndpoints {
     }
 
     /**
-     * @param {{ userId: number; cursor?: string; chunkSize?: number }} params
+     * @param {{
+     *     code: string;
+     *     numComments?: number;
+     *     fetchPlayCount?: boolean;
+     * }} params
      * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
      * @returns {Promise<EDResponse>}
      */
-    userTaggedPosts(
-        { userId, cursor = undefined, chunkSize = undefined },
+    postInfoAndComments(
+        { code, numComments = undefined, fetchPlayCount = undefined },
         options = {},
     ) {
         const params = filterUndefinedValues({
             ...options.extraParams,
-            user_id: userId,
-            cursor,
-            chunk_size: chunkSize,
-        });
-        return this.#requester.get("/instagram/user/tagged-posts", params, {
-            timeout: options.timeout,
-        });
-    }
-
-    /**
-     * @param {{ code: string; numComments?: number }} params
-     * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
-     * @returns {Promise<EDResponse>}
-     */
-    postInfoAndComments({ code, numComments = undefined }, options = {}) {
-        const params = filterUndefinedValues({
-            ...options.extraParams,
             code,
             n_comments_to_fetch: numComments,
+            fetch_play_count: fetchPlayCount,
         });
         return this.#requester.get("/instagram/post/details", params, {
             timeout: options.timeout,
@@ -1012,16 +1004,17 @@ class InstagramEndpoints {
     }
 
     /**
-     * @param {{ text: string }} params
+     * @param {{ text: string; cursor: string }} params
      * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
      * @returns {Promise<EDResponse>}
      */
-    search({ text }, options = {}) {
+    reelsSearch({ text, cursor }, options = {}) {
         const params = filterUndefinedValues({
             ...options.extraParams,
             text,
+            cursor,
         });
-        return this.#requester.get("/instagram/search", params, {
+        return this.#requester.get("/instagram/reels/search", params, {
             timeout: options.timeout,
         });
     }
@@ -1091,6 +1084,29 @@ class RedditEndpoints {
     /**
      * @param {{
      *     name: string;
+     *     sort: "relevance" | "hot" | "new" | "top" | "comments";
+     *     period: "hour" | "day" | "week" | "month" | "year" | "all";
+     *     cursor: string;
+     * }} params
+     * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
+     * @returns {Promise<EDResponse>}
+     */
+    searchRedditKeywordSearchGet({ name, sort, period, cursor }, options = {}) {
+        const params = filterUndefinedValues({
+            ...options.extraParams,
+            name,
+            sort,
+            period,
+            cursor,
+        });
+        return this.#requester.get("/reddit/keyword/search", params, {
+            timeout: options.timeout,
+        });
+    }
+
+    /**
+     * @param {{
+     *     name: string;
      *     sort: "hot" | "new" | "top" | "rising";
      *     period: "hour" | "day" | "week" | "month" | "year" | "all";
      *     cursor?: string;
@@ -1112,14 +1128,15 @@ class RedditEndpoints {
     }
 
     /**
-     * @param {{ permalink: string }} params
+     * @param {{ permalink: string; cursor?: string }} params
      * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
      * @returns {Promise<EDResponse>}
      */
-    postComments({ permalink }, options = {}) {
+    postComments({ permalink, cursor = undefined }, options = {}) {
         const params = filterUndefinedValues({
             ...options.extraParams,
             permalink,
+            cursor,
         });
         return this.#requester.get("/reddit/post/comments", params, {
             timeout: options.timeout,
@@ -1167,6 +1184,23 @@ class TwitterEndpoints {
         return this.#requester.get("/twitter/user/tweets", params, {
             timeout: options.timeout,
         });
+    }
+
+    /**
+     * @param {{ name: string }} params
+     * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
+     * @returns {Promise<EDResponse>}
+     */
+    userTweetsFromUsername({ name }, options = {}) {
+        const params = filterUndefinedValues({
+            ...options.extraParams,
+            name,
+        });
+        return this.#requester.get(
+            "/twitter/user/tweets-from-username",
+            params,
+            { timeout: options.timeout },
+        );
     }
 
     /**
@@ -1260,14 +1294,15 @@ class ThreadsEndpoints {
     }
 
     /**
-     * @param {{ id: number }} params
+     * @param {{ id: number; shortcode?: string }} params
      * @param {{ extraParams?: Record<string, any>; timeout?: number }} options
      * @returns {Promise<EDResponse>}
      */
-    postReplies({ id }, options = {}) {
+    postReplies({ id, shortcode = undefined }, options = {}) {
         const params = filterUndefinedValues({
             ...options.extraParams,
             id,
+            shortcode,
         });
         return this.#requester.get("/threads/post/replies", params, {
             timeout: options.timeout,
